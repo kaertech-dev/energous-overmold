@@ -4,7 +4,7 @@ from app.config import Config
 from app.scan import finalize_scan, validate_scan
 
 scan_bp = Blueprint("scan", __name__)
-MACHINE_OPTIONS = ("Machine 1", "Machine 2")
+MACHINE_OPTIONS = ("Machine 6", "Machine 8")
 
 # ── Auth ──────────────────────────────────────────────────────────────────────
 
