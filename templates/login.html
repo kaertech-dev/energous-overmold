@@ -17,12 +17,23 @@
       <input id="emp" type="text" placeholder="Enter employee number" autocomplete="off" autofocus />
     </div>
 
+    <div class="field-group">
+      <label for="machine">Machine</label>
+      <select id="machine">
+        <option value="">Select a machine</option>
+        {% for machine in machine_options %}
+        <option value="{{ machine }}">{{ machine }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
     <button id="btn-login" class="btn-primary">Sign In</button>
   </div>
 </div>
 
 <script>
   const empInput = document.getElementById("emp");
+  const machineSelect = document.getElementById("machine");
   const btn      = document.getElementById("btn-login");
   const msg      = document.getElementById("msg");
 
@@ -34,6 +45,8 @@
   async function doLogin() {
     const employee_num = empInput.value.trim();
     if (!employee_num) { showMsg("Please enter your employee number.", "error"); return; }
+    const machine = machineSelect.value;
+    if (!machine) { showMsg("Please select a machine.", "error"); return; }
 
     btn.disabled = true;
     btn.textContent = "Signing in…";
@@ -41,7 +54,7 @@
     const res  = await fetch(APP_ROOT + '/api/login', {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ employee_num })
+      body: JSON.stringify({ employee_num, machine })
     });
     const data = await res.json();
 

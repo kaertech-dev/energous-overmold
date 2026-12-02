@@ -15,4 +15,5 @@ timestamps in the `Asia/Manila` timezone. VI reads unit state from
 its associated serial number from `energous.esense_progtest` for validation and
 recording. Failed inspections are recorded with serial suffixes
 `_1` through `_3` and matching `test_rep` values; a fourth FAIL attempt is not
-accepted.
+accepted. Operators select Machine 1 or Machine 2 when signing in; the selected
+machine is included in the scan record's `remarks` value.

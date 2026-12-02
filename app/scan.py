@@ -72,10 +72,17 @@ def stations_passed(row: dict) -> bool:
     return all(row.get(s) == 1 for s in REQUIRED_STATIONS)
 
 
-def record_packing(serial_num: str, po_num: str, operator_en: str, shift: str, remarks: str = ""):
+def record_packing(
+    serial_num: str,
+    po_num: str,
+    operator_en: str,
+    shift: str,
+    remarks: str = "",
+    append_remarks: str = "",
+):
     """
     Atomically:
-      - Set status=1 on an existing failed esense_overmold row, changing no other fields
+      - Set status=1 and append remarks on an existing failed esense_overmold row
       - Otherwise set overmold=1 in esense_main and insert a new esense_overmold row
     Used for PASS.
     """
@@ -99,10 +106,11 @@ def record_packing(serial_num: str, po_num: str, operator_en: str, shift: str, r
                 cur.execute(
                     """
                     UPDATE energous.esense_overmold
-                    SET status = 1
+                    SET status = 1,
+                        remarks = CONCAT_WS(' | ', NULLIF(remarks, ''), %s)
                     WHERE serial_num = %s AND status = 0
                     """,
-                    (serial_num,)
+                    (append_remarks, serial_num)
                 )
                 if cur.rowcount != 1:
                     conn.rollback()
@@ -243,7 +251,14 @@ def validate_scan(prog_id: str):
     }
 
 
-def finalize_scan(prog_id: str, operator_en: str, shift: str, decision: str, remarks: str = ""):
+def finalize_scan(
+    prog_id: str,
+    operator_en: str,
+    machine: str,
+    shift: str,
+    decision: str,
+    remarks: str = "",
+):
     """
     Record the operator's decision.
     Re-runs validate_scan first so a stale/tampered client can't force a write.
@@ -261,12 +276,14 @@ def finalize_scan(prog_id: str, operator_en: str, shift: str, decision: str, rem
 
     unit = check["unit"]
     serial_num = unit["serial_num"]
+    machine_remark = machine
 
     if decision == "fail":
         reason = remarks.strip()
         if not reason:
             return {"status": "fail", "message": "A fail reason is required.", "unit": unit}
-        repetition = record_fail(serial_num, unit["po_num"], operator_en, shift, reason)
+        recorded_remarks = f"{machine_remark} | {reason}"
+        repetition = record_fail(serial_num, unit["po_num"], operator_en, shift, recorded_remarks)
         if repetition is None:
             return {
                 "status": "max_failures",
@@ -281,7 +298,14 @@ def finalize_scan(prog_id: str, operator_en: str, shift: str, decision: str, rem
             "recorded_serial_num": f"{serial_num}_{repetition}",
         }
 
-    if not record_packing(serial_num, unit["po_num"], operator_en, shift, remarks):
+    if not record_packing(
+        serial_num,
+        unit["po_num"],
+        operator_en,
+        shift,
+        machine_remark,
+        append_remarks=machine_remark,
+    ):
         return {
             "status": "already_packed",
             "message": f"Serial '{serial_num}' was already packed.",
