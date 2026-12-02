@@ -233,7 +233,8 @@ body {
 .login-logo p  { color: var(--muted); font-size: 13px; margin-top: 4px; }
 .field-group { display: flex; flex-direction: column; gap: 6px; }
 .field-group label { font-size: 13px; color: var(--muted); }
-.field-group input {
+.field-group input,
+.field-group select {
   background: var(--surface2);
   border: 1px solid var(--border);
   color: var(--text);
@@ -243,7 +244,8 @@ body {
   outline: none;
   transition: border-color .2s;
 }
-.field-group input:focus { border-color: var(--accent); }
+.field-group input:focus,
+.field-group select:focus { border-color: var(--accent); }
 
 /* ── Msg ────────────────────────────────────────────────────────────────── */
 .msg { padding: 10px 14px; border-radius: var(--radius); font-size: 13px; }

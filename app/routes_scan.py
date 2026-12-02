@@ -4,19 +4,23 @@ from app.config import Config
 from app.scan import finalize_scan, validate_scan
 
 scan_bp = Blueprint("scan", __name__)
+MACHINE_OPTIONS = ("Machine 1", "Machine 2")
 
 # ── Auth ──────────────────────────────────────────────────────────────────────
 
 @scan_bp.route("/login", methods=["GET"])
 def login_page():
-    return render_template("login.html")
+    return render_template("login.html", machine_options=MACHINE_OPTIONS)
 
 @scan_bp.route("/api/login", methods=["POST"])
 def login():
     data = request.get_json(force=True)
     employee_num = (data.get("employee_num") or "").strip()
+    machine = (data.get("machine") or "").strip()
     if not employee_num:
         return jsonify({"ok": False, "message": "Employee number is required."}), 400
+    if machine not in MACHINE_OPTIONS:
+        return jsonify({"ok": False, "message": "Please select Machine 1 or Machine 2."}), 400
 
     operator = authenticate_operator(employee_num)
     
@@ -28,6 +32,7 @@ def login():
 
     session["operator_en"] = operator["operator_en"]
     session["employee_num"] = employee_num
+    session["machine"] = machine
     return jsonify({"ok": True, "operator_en": operator["operator_en"]})
 
 @scan_bp.route("/api/logout", methods=["POST"])
@@ -39,11 +44,12 @@ def logout():
 
 @scan_bp.route("/")
 def index():
-    if "operator_en" not in session:
+    if "operator_en" not in session or "machine" not in session:
         from flask import redirect, url_for
         return redirect(url_for("scan.login_page"))
     return render_template("scan.html",
                            operator_en=session["operator_en"],
+                           machine=session["machine"],
                            tray_limit=Config.TRAY_LIMIT)
 
 # ── Prog ID scan ─────────────────────────────────────────────────────────────
@@ -67,7 +73,7 @@ def api_check_prog():
 
 @scan_bp.route("/api/scan-decision", methods=["POST"])
 def api_scan_decision():
-    if "operator_en" not in session:
+    if "operator_en" not in session or "machine" not in session:
         return jsonify({"ok": False, "message": "Not authenticated."}), 401
 
     data = request.get_json(force=True)
@@ -86,6 +92,7 @@ def api_scan_decision():
     result = finalize_scan(
         prog_id=prog_id,
         operator_en=session["operator_en"],
+        machine=session["machine"],
         shift=shift,
         decision=decision,
         remarks=remarks,
